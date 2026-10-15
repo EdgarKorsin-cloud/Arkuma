@@ -1,0 +1,6 @@
+{
+  "name": "Arkuma - Space Mission Strategy Odyssey",
+  "description": "Assemble your starship, select elite crew members, and navigate a treacherous 5-year deep space voyage across uncharted star systems, alien civilizations, and branching tactical missions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
