@@ -23,7 +23,9 @@ import {
   QuadrantId,
   MissionStepResult,
   CivilizationInvolvementEvent,
-  CivilizationContextKind
+  CivilizationContextKind,
+  ShipboardEventChoice,
+  ShipboardEventKind
 } from '../types/game';
 import { 
   SHIP_OPTIONS, 
@@ -131,6 +133,10 @@ import {
   rollCivilizationInvolvement,
   applyCivilizationInvolvementToState
 } from '../data/civilizationEvents';
+import {
+  generateShipboardCrewEvent,
+  getShipboardChoiceBlockReason
+} from '../data/shipboardCrewEvents';
 
 interface GameContextType {
   state: GameState;
@@ -140,6 +146,8 @@ interface GameContextType {
   startMission: (missionId: string) => void;
   dismissMiaDiscovery: () => void;
   dismissCivilizationEvent: () => void;
+  triggerShipboardCrewEvent: (options?: { preferredKind?: ShipboardEventKind }) => boolean;
+  resolveShipboardCrewEvent: (choiceId: string) => { success: boolean; choice?: ShipboardEventChoice; message: string };
   resolveSpaceAnomaly: (choiceId: string) => { success: boolean; message: string };
   resolveDangerousEvent: (choiceId: string) => { success: boolean; message: string };
   setAwayTeam: (crewIds: string[]) => void;
@@ -482,6 +490,7 @@ function buildMiaLossState(
     lastMiaDiscovery: null,
     activeSpaceAnomaly: null,
     activeDangerousEvent: null,
+    activeShipboardCrewEvent: null,
     lastCivilizationEvent: null,
     currentDay: targetDay,
     currentSystemId: systemId,
@@ -698,6 +707,9 @@ function calculateInitialState(): GameState {
           if (parsed.lastCivilizationEvent === undefined) {
             parsed.lastCivilizationEvent = null;
           }
+          if (parsed.activeShipboardCrewEvent === undefined) {
+            parsed.activeShipboardCrewEvent = null;
+          }
           if (typeof parsed.playerXp !== 'number') {
             parsed.playerXp = deriveInitialXpFromHistory(parsed.completedMissions);
           }
@@ -724,6 +736,7 @@ function calculateInitialState(): GameState {
     lastMiaDiscovery: null,
     activeSpaceAnomaly: null,
     activeDangerousEvent: null,
+    activeShipboardCrewEvent: null,
     lastCivilizationEvent: null,
     rankChangeAlert: null,
     playerXp: 0,
@@ -947,6 +960,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       lastMiaDiscovery: null,
       activeSpaceAnomaly: null,
       activeDangerousEvent: null,
+      activeShipboardCrewEvent: null,
+      lastShipboardEventDay: undefined,
       lastCivilizationEvent: null,
       rankChangeAlert: null,
       playerXp: state.playerXp ?? 0,
@@ -3477,6 +3492,205 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }));
   };
 
+  const triggerShipboardCrewEvent = (options?: { preferredKind?: ShipboardEventKind }): boolean => {
+    if (
+      !state.inJourney ||
+      state.journeyCompleted ||
+      state.activeMission ||
+      state.activeDangerousEvent ||
+      state.activeSpaceAnomaly ||
+      state.activeShipboardCrewEvent
+    ) {
+      return false;
+    }
+
+    const previewLiving = getLivingCrew(state.crew);
+    if (previewLiving.length < 2) return false;
+
+    soundManager.playHail();
+
+    setState(prev => {
+      if (
+        !prev.inJourney ||
+        prev.journeyCompleted ||
+        prev.activeMission ||
+        prev.activeDangerousEvent ||
+        prev.activeSpaceAnomaly ||
+        prev.activeShipboardCrewEvent
+      ) {
+        return prev;
+      }
+
+      const generated = generateShipboardCrewEvent({
+        crew: prev.crew,
+        shipName: prev.ship.name,
+        day: prev.currentDay,
+        stress: prev.ship.stress,
+        morale: prev.ship.morale,
+        preferredKind: options?.preferredKind
+      });
+
+      if (!generated) return prev;
+
+      const deckHudEvent = makeHudEvent(
+        prev.currentDay,
+        generated.kind === 'conflict' ? 'hazard' : 'morale',
+        generated.kind === 'conflict'
+          ? `Deck Conflict: ${generated.title}`
+          : `Crew Bonding: ${generated.title}`,
+        `${generated.crewAName} and ${generated.crewBName} in ${generated.locationDeck} await captain mediation.`
+      );
+
+      return {
+        ...prev,
+        activeShipboardCrewEvent: generated,
+        eventLog: prependHudEvents(prev.eventLog, [deckHudEvent])
+      };
+    });
+
+    return true;
+  };
+
+  const resolveShipboardCrewEvent = (
+    choiceId: string
+  ): { success: boolean; choice?: ShipboardEventChoice; message: string } => {
+    const activeEvent = state.activeShipboardCrewEvent;
+    if (!activeEvent) {
+      return { success: false, message: 'No active crew mediation event.' };
+    }
+    const choice = activeEvent.choices.find(c => c.id === choiceId);
+    if (!choice) {
+      return { success: false, message: 'Invalid mediation choice.' };
+    }
+    const blockReason = getShipboardChoiceBlockReason(state, choice);
+    if (blockReason) {
+      soundManager.playFailure();
+      return { success: false, message: blockReason };
+    }
+
+    soundManager.playSuccess();
+    triggerHaptic(12);
+
+    setState(prev => {
+      const liveEvent = prev.activeShipboardCrewEvent;
+      if (!liveEvent) return prev;
+      const liveChoice = liveEvent.choices.find(c => c.id === choiceId);
+      if (!liveChoice || getShipboardChoiceBlockReason(prev, liveChoice)) return prev;
+
+      const e = liveChoice.effects;
+      const nextMorale = Math.min(100, Math.max(10, prev.ship.morale + (e.morale || 0)));
+      const nextStress = Math.min(100, Math.max(0, (prev.ship.stress ?? 10) + (e.stress || 0)));
+      const nextHull = Math.min(prev.ship.hullMax, Math.max(1, prev.ship.hullCurrent + (e.hull || 0)));
+      const nextFuel = Math.min(prev.ship.fuelMax, Math.max(1, prev.ship.fuelCurrent + (e.fuel || 0)));
+      const nextParagon = Math.min(100, Math.max(-100, prev.paragonGlobal + (e.paragon || 0)));
+
+      const nextInventory = {
+        ...prev.earthInventory,
+        alloy: Math.max(0, prev.earthInventory.alloy + (e.alloy || 0)),
+        credits: Math.max(0, prev.earthInventory.credits + (e.credits || 0)),
+        dataDisks: Math.max(0, prev.earthInventory.dataDisks + (e.dataDisks || 0)),
+        food: Math.max(0, (prev.earthInventory.food ?? INITIAL_FOOD_RATIONS) + (e.food || 0))
+      };
+
+      const matchesTarget = (
+        crewId: string,
+        target: 'a' | 'b' | 'both' | undefined
+      ): boolean => {
+        if (!target) return false;
+        if (target === 'both') return crewId === liveEvent.crewAId || crewId === liveEvent.crewBId;
+        if (target === 'a') return crewId === liveEvent.crewAId;
+        return crewId === liveEvent.crewBId;
+      };
+
+      const nextCrew = prev.crew.map(member => {
+        if (member.isDead) return member;
+        let updated = member;
+
+        if (e.xpAmount && matchesTarget(member.id, e.xpTarget)) {
+          const nextXp = member.xp + e.xpAmount;
+          updated = {
+            ...updated,
+            xp: nextXp,
+            level: Math.floor(nextXp / 100) + 1
+          };
+        }
+
+        if (e.statBoost && matchesTarget(member.id, e.statBoost.target)) {
+          const skill = e.statBoost.skill;
+          updated = {
+            ...updated,
+            stats: {
+              ...updated.stats,
+              [skill]: Math.min(99, (updated.stats[skill] || 0) + e.statBoost.amount)
+            }
+          };
+        }
+
+        if (matchesTarget(member.id, e.clearFatigue)) {
+          updated = {
+            ...updated,
+            fatiguedSteps: 0
+          };
+        }
+
+        return updated;
+      });
+
+      const historyPoint = createResourcePoint(
+        prev.currentDay,
+        `Crew Mediation: ${liveEvent.title}`,
+        nextFuel,
+        nextHull,
+        prev.ship.hullMax,
+        nextMorale,
+        prev.ship.fuelMax,
+        nextStress
+      );
+
+      const mediationJournal: JournalEntry = {
+        id: `entry-shipboard-${Date.now()}`,
+        day: prev.currentDay,
+        title: `${liveEvent.kind === 'conflict' ? 'Resolved Conflict' : 'Shipboard Bonding'}: ${liveEvent.title}`,
+        location: `${prev.ship.name} — ${liveEvent.locationDeck}`,
+        category: 'Ship Log',
+        text: `${liveEvent.crewAName} & ${liveEvent.crewBName}: Captain chose "${liveChoice.label}". ${liveChoice.resolutionText} (${liveChoice.outcomeSummary})`,
+        success: (e.morale || 0) >= 0
+      };
+
+      const mediationHudEvent = makeHudEvent(
+        prev.currentDay,
+        (e.morale || 0) < 0 ? 'hazard' : 'morale',
+        `Mediation Complete: ${liveEvent.title}`,
+        `${liveChoice.resolutionText} (${liveChoice.outcomeSummary})`
+      );
+
+      return {
+        ...prev,
+        activeShipboardCrewEvent: null,
+        lastShipboardEventDay: prev.currentDay,
+        paragonGlobal: nextParagon,
+        crew: nextCrew,
+        ship: {
+          ...prev.ship,
+          morale: nextMorale,
+          stress: nextStress,
+          hullCurrent: nextHull,
+          fuelCurrent: nextFuel
+        },
+        earthInventory: nextInventory,
+        resourceHistory: [...(prev.resourceHistory || []), historyPoint],
+        journal: [mediationJournal, ...prev.journal],
+        eventLog: prependHudEvents(prev.eventLog, [mediationHudEvent])
+      };
+    });
+
+    return {
+      success: true,
+      choice,
+      message: choice.resolutionText
+    };
+  };
+
   const resetGameToMenu = () => {
     soundManager.playClick();
     setState(prev => ({
@@ -3484,6 +3698,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       inJourney: false,
       journeyCompleted: false,
       activeSpaceAnomaly: null,
+      activeShipboardCrewEvent: null,
       lastCivilizationEvent: null
     }));
   };
@@ -4267,6 +4482,8 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         startMission,
         dismissMiaDiscovery,
         dismissCivilizationEvent,
+        triggerShipboardCrewEvent,
+        resolveShipboardCrewEvent,
         resolveSpaceAnomaly,
         resolveDangerousEvent,
         setAwayTeam,

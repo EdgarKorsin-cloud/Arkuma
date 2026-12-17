@@ -529,6 +529,8 @@ export interface GameState {
   lastCivilizationEvent?: CivilizationInvolvementEvent | null;
   activeSpaceAnomaly?: ActiveSpaceAnomaly | null;
   activeDangerousEvent?: ActiveDangerousEvent | null;
+  activeShipboardCrewEvent?: ActiveShipboardCrewEvent | null;
+  lastShipboardEventDay?: number;
   rankChangeAlert?: RankChangeAlert | null;
   playerXp: number;
   currentDay: number; // 0 to 1825 (5 years = 1825 days)
@@ -628,4 +630,54 @@ export interface CivilizationInvolvementEvent {
   day: number;
 }
 
+export type ShipboardEventKind = 'conflict' | 'bonding';
+
+export interface ShipboardEventChoiceEffects {
+  morale?: number;
+  stress?: number;
+  hull?: number;
+  fuel?: number;
+  food?: number;
+  credits?: number;
+  alloy?: number;
+  dataDisks?: number;
+  paragon?: number;
+  xpTarget?: 'a' | 'b' | 'both';
+  xpAmount?: number;
+  statBoost?: {
+    target: 'a' | 'b' | 'both';
+    skill: keyof CrewStats;
+    amount: number;
+  };
+  clearFatigue?: 'a' | 'b' | 'both';
+}
+
+export interface ShipboardEventChoice {
+  id: string;
+  label: string;
+  tone: 'diplomatic' | 'firm' | 'empathetic' | 'playful';
+  description: string;
+  outcomeSummary: string;
+  resolutionText: string;
+  effects: ShipboardEventChoiceEffects;
+}
+
+export interface ActiveShipboardCrewEvent {
+  id: string;
+  templateId: string;
+  kind: ShipboardEventKind;
+  title: string;
+  locationDeck: string;
+  day: number;
+  crewAId: string;
+  crewBId: string;
+  crewAName: string;
+  crewBName: string;
+  crewARole: string;
+  crewBRole: string;
+  narrative: string;
+  dialogueA: string;
+  dialogueB: string;
+  choices: ShipboardEventChoice[];
+}
 

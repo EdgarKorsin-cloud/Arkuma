@@ -19,6 +19,7 @@ import { SpaceAnomalyModal } from './components/SpaceAnomalyModal';
 import { DangerousEventModal } from './components/DangerousEventModal';
 import { RankAlertModal } from './components/RankAlertModal';
 import { CivilizationEventToast } from './components/CivilizationEventToast';
+import { ShipboardCrewEventModal } from './components/ShipboardCrewEventModal';
 import { ShipModelOption, CrewMember } from './types/game';
 import { SHIP_OPTIONS } from './data/defaults';
 import { ambientAudioManager, AmbientPhase } from './utils/ambientAudio';
@@ -211,6 +212,7 @@ const GameContainer: React.FC = () => {
       {state.activeMission && <MissionRunner />}
       {!state.journeyCompleted && state.activeDangerousEvent && <DangerousEventModal />}
       {!state.journeyCompleted && state.activeSpaceAnomaly && <SpaceAnomalyModal />}
+      {!state.journeyCompleted && activeTab === 'ship' && <ShipboardCrewEventModal />}
       {!state.journeyCompleted && state.rankChangeAlert && <RankAlertModal />}
       {!state.journeyCompleted && <CivilizationEventToast />}
       {isJournalOpen && (

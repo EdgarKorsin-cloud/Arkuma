@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useGame } from '../context/GameContext';
 import { BlockType, ShipBlock } from '../types/game';
+import {
+  SHIPBOARD_ACTION_EVENT_CHANCE,
+  SHIPBOARD_TAB_ENTRY_CHANCE,
+  SHIPBOARD_WATCH_TICK_CHANCE
+} from '../data/shipboardCrewEvents';
 import { 
   Shield, 
   Zap, 
@@ -97,10 +102,90 @@ const CriticalGlitchOverlay: React.FC<{ active: boolean; label?: string }> = ({ 
   );
 };
 
+let lastShipboardAutoRollAt = 0;
+const SHIPBOARD_AUTO_COOLDOWN_MS = 18000;
+
 export const ShipStatus: React.FC<ShipStatusProps> = ({ onOpenUpgrades }) => {
-  const { state, installBlock, upgradeBlock, removeBlock, repairShip, restCrew } = useGame();
+  const {
+    state,
+    installBlock,
+    upgradeBlock,
+    removeBlock,
+    repairShip,
+    restCrew,
+    triggerShipboardCrewEvent
+  } = useGame();
   const [selectedBlockIndex, setSelectedBlockIndex] = useState<number | null>(null);
   const [restFeedback, setRestFeedback] = useState<{ success: boolean; message: string } | null>(null);
+  const pendingEventTimerRef = useRef<number | null>(null);
+  const triggerCrewEventRef = useRef(triggerShipboardCrewEvent);
+  triggerCrewEventRef.current = triggerShipboardCrewEvent;
+
+  const isShipboardBlocked = Boolean(
+    !state.inJourney ||
+      state.journeyCompleted ||
+      state.activeMission ||
+      state.activeDangerousEvent ||
+      state.activeSpaceAnomaly ||
+      state.activeShipboardCrewEvent
+  );
+  const shipboardCanTriggerRef = useRef(false);
+  shipboardCanTriggerRef.current =
+    !isShipboardBlocked && state.crew.filter(c => !c.isDead).length >= 2;
+
+  const scheduleActionEventRoll = (chance: number, delayMs = 420) => {
+    if (Date.now() - lastShipboardAutoRollAt < SHIPBOARD_AUTO_COOLDOWN_MS) return;
+    if (pendingEventTimerRef.current !== null) {
+      window.clearTimeout(pendingEventTimerRef.current);
+    }
+    pendingEventTimerRef.current = window.setTimeout(() => {
+      pendingEventTimerRef.current = null;
+      if (!shipboardCanTriggerRef.current) return;
+      if (Date.now() - lastShipboardAutoRollAt < SHIPBOARD_AUTO_COOLDOWN_MS) return;
+      if (Math.random() < chance) {
+        const triggered = triggerCrewEventRef.current();
+        if (triggered) {
+          lastShipboardAutoRollAt = Date.now();
+        }
+      }
+    }, delayMs);
+  };
+
+  useEffect(() => {
+    const isFirstShipVisit = state.lastShipboardEventDay === undefined;
+    const mountTimer = window.setTimeout(() => {
+      if (!shipboardCanTriggerRef.current) return;
+      if (!isFirstShipVisit && Date.now() - lastShipboardAutoRollAt < SHIPBOARD_AUTO_COOLDOWN_MS) {
+        return;
+      }
+      if (isFirstShipVisit || Math.random() < SHIPBOARD_TAB_ENTRY_CHANCE) {
+        const triggered = triggerCrewEventRef.current();
+        if (triggered) {
+          lastShipboardAutoRollAt = Date.now();
+        }
+      }
+    }, 550);
+
+    const watchInterval = window.setInterval(() => {
+      if (!shipboardCanTriggerRef.current) return;
+      if (Date.now() - lastShipboardAutoRollAt < SHIPBOARD_AUTO_COOLDOWN_MS) return;
+      if (Math.random() < SHIPBOARD_WATCH_TICK_CHANCE) {
+        const triggered = triggerCrewEventRef.current();
+        if (triggered) {
+          lastShipboardAutoRollAt = Date.now();
+        }
+      }
+    }, 25000);
+
+    return () => {
+      window.clearTimeout(mountTimer);
+      window.clearInterval(watchInterval);
+      if (pendingEventTimerRef.current !== null) {
+        window.clearTimeout(pendingEventTimerRef.current);
+        pendingEventTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const selectedBlock: ShipBlock | null = 
     selectedBlockIndex !== null ? state.ship.blocks[selectedBlockIndex] : null;
@@ -134,6 +219,9 @@ export const ShipStatus: React.FC<ShipStatusProps> = ({ onOpenUpgrades }) => {
     const res = restCrew();
     setRestFeedback(res);
     setTimeout(() => setRestFeedback(null), 4500);
+    if (res.success) {
+      scheduleActionEventRoll(SHIPBOARD_ACTION_EVENT_CHANCE);
+    }
   };
 
   const getBlockColor = (type: BlockType) => {
@@ -174,12 +262,18 @@ export const ShipStatus: React.FC<ShipStatusProps> = ({ onOpenUpgrades }) => {
 
   const handleInstall = (type: BlockType) => {
     if (selectedBlockIndex === null) return;
-    installBlock(selectedBlockIndex, type);
+    const ok = installBlock(selectedBlockIndex, type);
+    if (ok) {
+      scheduleActionEventRoll(SHIPBOARD_ACTION_EVENT_CHANCE);
+    }
   };
 
   const handleUpgrade = () => {
     if (selectedBlockIndex === null) return;
-    upgradeBlock(selectedBlockIndex);
+    const ok = upgradeBlock(selectedBlockIndex);
+    if (ok) {
+      scheduleActionEventRoll(SHIPBOARD_ACTION_EVENT_CHANCE);
+    }
   };
 
   const handleDismantle = () => {
@@ -281,7 +375,12 @@ export const ShipStatus: React.FC<ShipStatusProps> = ({ onOpenUpgrades }) => {
           <motion.button
             whileHover={state.ship.hullCurrent < state.ship.hullMax ? { scale: 1.03 } : undefined}
             whileTap={state.ship.hullCurrent < state.ship.hullMax ? { scale: 0.97 } : undefined}
-            onClick={() => repairShip()}
+            onClick={() => {
+              const ok = repairShip();
+              if (ok) {
+                scheduleActionEventRoll(SHIPBOARD_ACTION_EVENT_CHANCE);
+              }
+            }}
             disabled={state.ship.hullCurrent >= state.ship.hullMax}
             className={`px-3 py-1.5 rounded-lg text-xs font-mono-sci font-bold flex items-center space-x-1.5 transition-colors ${
               state.ship.hullCurrent < state.ship.hullMax
