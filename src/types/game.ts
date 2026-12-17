@@ -27,6 +27,7 @@ export interface ShipModelOption {
   hullBonus: number;
   powerBonus: number;
   energyBonus: number;
+  budgetCost: number;
   description: string;
 }
 
@@ -40,20 +41,58 @@ export interface CrewStats {
   medicine: number;
 }
 
+export type SpecialtyTraitCategory =
+  | 'tactical'
+  | 'science'
+  | 'diplomacy'
+  | 'engineering'
+  | 'medical'
+  | 'logistics'
+  | 'leadership';
+
+export interface CrewSpecialtyEffects {
+  skillCheckBonusAll?: number;
+  skillBonuses?: Partial<Record<keyof CrewStats, number>>;
+  teamAuraSkillBonus?: number;
+  missionDurationReductionPct?: number;
+  hullHazardReductionPct?: number;
+  rewardYieldBonusPct?: number;
+  xpBonusPct?: number;
+  teacherShareRatio?: number;
+  fatigueImmune?: boolean;
+  stressReductionOnComplete?: number;
+  moraleProtectOnFail?: boolean;
+}
+
+export interface CrewSpecialtyTrait {
+  id: string;
+  name: string;
+  category: SpecialtyTraitCategory;
+  summary: string;
+  bonusDescription: string;
+  effects: CrewSpecialtyEffects;
+}
+
 export interface CrewMember {
   id: string;
   name: string;
   role: CrewRole;
   background: string;
+  biography?: string;
   stats: CrewStats;
   traits: string[];
+  specialtyTraits?: CrewSpecialtyTrait[];
   equipment: string[];
+  budgetCost?: number;
   xp: number;
   level: number;
   fatiguedSteps: number; // 0 = fresh, 1 = acted last step, 2 = heavily fatigued
   avatarSeed: string;
   customAvatarUrl?: string;
   isRecruit?: boolean;
+  isDead?: boolean;
+  deathDay?: number;
+  deathCause?: string;
 }
 
 export type MissionType = 
@@ -106,6 +145,18 @@ export interface MissionNodeColumn {
   nodes: MissionStep[];
 }
 
+export interface MiaEncounterInfo {
+  miaId: string;
+  shipName: string;
+  shipType: ShipType;
+  shipClass: ShipClass;
+  reason: MiaReason;
+  dayLost: number;
+  systemLostName: string;
+  crew: MiaCrewSnapshot[];
+  skillBonusPct: number;
+}
+
 export interface Mission {
   id: string;
   title: string;
@@ -118,6 +169,8 @@ export interface Mission {
   columns: MissionNodeColumn[];
   completed: boolean;
   outcome?: 'victory' | 'failure' | 'abandoned';
+  miaEncounter?: MiaEncounterInfo;
+  civilizationInvolvement?: CivilizationInvolvementEvent;
 }
 
 export interface Planet {
@@ -131,23 +184,36 @@ export interface Planet {
     dilithium: number;
     bioSamples: number;
   };
+  baseResourcesYield?: {
+    alloy: number;
+    dilithium: number;
+    bioSamples: number;
+  };
+  resourceAvailablePct?: number;
   visited: boolean;
 }
+
+export type QuadrantId = 'alpha' | 'beta' | 'charlie' | 'delta';
 
 export interface StarSystem {
   id: string;
   name: string;
-  x: number; // Galaxy coordinate 0 - 1000
+  quadrant?: QuadrantId;
+  x: number; // Galaxy coordinate 0 - 1760
   y: number;
   spectralType: 'O' | 'B' | 'A' | 'G' | 'K' | 'M' | 'Pulsar' | 'Neutron';
   planets: Planet[];
   civilizationId?: string;
   hasMission: boolean;
   missionId?: string;
+  missionCompleted?: boolean;
   visited: boolean;
+  hasRefuelStation?: boolean;
+  stationName?: string;
   hasDebris?: boolean;
   debrisName?: string;
   debrisSalvaged?: boolean;
+  neighbors?: string[];
 }
 
 export type CivilizationCategory = 
@@ -183,8 +249,18 @@ export interface EarthInventory {
   bioSamples: number;
   dataDisks: number;
   credits: number;
+  food: number;
   outpostsBuilt: number;
+  quadrantGateways?: Record<QuadrantId, boolean>;
   unlockedTech: string[];
+}
+
+export type ShipUpgradeSystem = 'shield' | 'engine' | 'sensor';
+
+export interface ShipUpgradesState {
+  shieldLevel: number; // 0 to 5
+  engineLevel: number; // 0 to 5
+  sensorLevel: number; // 0 to 5
 }
 
 export interface ShipState {
@@ -195,8 +271,14 @@ export interface ShipState {
   totalBlockSlots: number;
   hullMax: number;
   hullCurrent: number;
+  fuelCurrent: number; // 0 to 100 (%)
+  fuelMax: number;
+  morale: number; // 0 to 100 (%)
+  stress: number; // 0 to 100 (%) - accumulates during missions; lowered by Rest
   power: number; // Damage & systems
   energy: number; // Engines & speed
+  sensorRating?: number; // Long-range telemetry & science check bonus
+  upgrades?: ShipUpgradesState;
   quartersCount: number;
   labsCount: number;
   barracksCount: number;
@@ -204,6 +286,17 @@ export interface ShipState {
   defensesCount: number;
   powerCount: number;
   enginesCount: number;
+}
+
+export interface ResourceHistoryPoint {
+  id: string;
+  day: number;
+  label: string;
+  event: string;
+  fuel: number; // percentage 0-100
+  hull: number; // percentage 0-100
+  morale: number; // percentage 0-100
+  stress?: number; // percentage 0-100
 }
 
 export interface CompletedMissionRecord {
@@ -249,13 +342,200 @@ export interface PastJourneyMarker {
   lootDescription: string;
 }
 
+export type MiaReason = 'time_exceeded' | 'fuel_depleted' | 'crew_lost';
+
+export interface MiaCrewSnapshot {
+  id: string;
+  name: string;
+  role: CrewRole;
+  background: string;
+  stats: CrewStats;
+  traits: string[];
+  equipment: string[];
+  level: number;
+  avatarSeed: string;
+  customAvatarUrl?: string;
+}
+
+export interface MiaExpeditionRecord {
+  id: string;
+  shipName: string;
+  shipType: ShipType;
+  shipClass: ShipClass;
+  systemId: string;
+  systemName: string;
+  reason: MiaReason;
+  dayLost: number;
+  crew: MiaCrewSnapshot[];
+  found: boolean;
+  discoveredDay?: number;
+  discoveredLocation?: string;
+}
+
+export interface MiaDiscoveryNotice {
+  miaId: string;
+  shipName: string;
+  shipType: ShipType;
+  shipClass: ShipClass;
+  location: string;
+  reason: MiaReason;
+  crew: MiaCrewSnapshot[];
+  rewardsSummary: string;
+  recruitedCrewName?: string;
+}
+
+export type SpaceAnomalyVisualType =
+  | 'rift'
+  | 'tanker'
+  | 'nebula'
+  | 'magnetar'
+  | 'wormhole'
+  | 'relic'
+  | 'sirens'
+  | 'lotus';
+
+export interface SpaceAnomalyDelta {
+  fuel?: number;
+  hull?: number;
+  morale?: number;
+  days?: number;
+  paragon?: number;
+  alloy?: number;
+  dilithium?: number;
+  bioSamples?: number;
+  dataDisks?: number;
+  quantumCores?: number;
+  credits?: number;
+  food?: number;
+}
+
+export interface SpaceAnomalyChoice {
+  id: string;
+  label: string;
+  description: string;
+  costSummary: string;
+  rewardSummary: string;
+  outcomeText: string;
+  effects: SpaceAnomalyDelta;
+}
+
+export interface ActiveSpaceAnomaly {
+  id: string;
+  templateId: string;
+  title: string;
+  classification: string;
+  visualType: SpaceAnomalyVisualType;
+  location: string;
+  dayEncountered: number;
+  narrative: string;
+  choices: SpaceAnomalyChoice[];
+  civilizationInvolvement?: CivilizationInvolvementEvent;
+}
+
+export type HudEventCategory = 'critical' | 'hazard' | 'morale' | 'system';
+
+export interface HudEventEntry {
+  id: string;
+  day: number;
+  category: HudEventCategory;
+  title: string;
+  detail: string;
+}
+
+export interface NavyRankInfo {
+  index: number;
+  title: string;
+  abbreviation: string;
+  minXp: number;
+  insigniaBars: number;
+  isFlagRank?: boolean;
+  subTier?: number;
+  romanTier?: string;
+}
+
+export interface RankChangeAlert {
+  id: string;
+  direction: 'up' | 'down';
+  previousRank: NavyRankInfo;
+  newRank: NavyRankInfo;
+  xpDelta: number;
+  totalXp: number;
+  missionTitle: string;
+  message: string;
+}
+
+export type DangerousEventCategory = 'pirates' | 'civilization' | 'fauna' | 'flora' | 'odyssey';
+
+export interface DangerousEventChoiceEffects {
+  hullPenaltyOnFail: number;
+  fuelCost?: number;
+  creditsCost?: number;
+  alloyCost?: number;
+  stressDelta: number;
+  moraleDeltaOnWin: number;
+  moraleDeltaOnFail: number;
+  crewDeathRiskOnFail: number; // 0 to 1 probability on failed engagement
+  paragonDelta?: number;
+  civParagonDelta?: number;
+  rewardsOnWin: {
+    alloy?: number;
+    dilithium?: number;
+    bioSamples?: number;
+    dataDisks?: number;
+    credits?: number;
+    food?: number;
+    playerXp?: number;
+  };
+}
+
+export interface DangerousEventChoice {
+  id: string;
+  label: string;
+  description: string;
+  approach: 'combat' | 'tactical' | 'evade';
+  primarySkill: keyof CrewStats;
+  difficulty: number;
+  guaranteedEscape?: boolean;
+  riskSummary: string;
+  rewardSummary: string;
+  winNarrative: string;
+  failNarrative: string;
+  effects: DangerousEventChoiceEffects;
+}
+
+export interface ActiveDangerousEvent {
+  id: string;
+  templateId: string;
+  category: DangerousEventCategory;
+  source: 'hyperlane' | 'system';
+  title: string;
+  enemyName: string;
+  threatLevel: 'Moderate' | 'Severe' | 'Lethal';
+  location: string;
+  dayEncountered: number;
+  civilizationId?: string;
+  civilizationStanding?: string;
+  narrative: string;
+  choices: DangerousEventChoice[];
+  civilizationInvolvement?: CivilizationInvolvementEvent;
+}
+
 export interface GameState {
   inJourney: boolean;
   journeyCompleted: boolean;
+  miaReason?: MiaReason;
+  miaMissions: MiaExpeditionRecord[];
+  lastMiaDiscovery?: MiaDiscoveryNotice | null;
+  lastCivilizationEvent?: CivilizationInvolvementEvent | null;
+  activeSpaceAnomaly?: ActiveSpaceAnomaly | null;
+  activeDangerousEvent?: ActiveDangerousEvent | null;
+  rankChangeAlert?: RankChangeAlert | null;
+  playerXp: number;
   currentDay: number; // 0 to 1825 (5 years = 1825 days)
   maxJourneyDays: number;
   currentSystemId: string;
   currentPlanetId?: string;
+  activeQuadrant?: QuadrantId;
   ship: ShipState;
   crew: CrewMember[];
   maxCrewSlots: number;
@@ -263,7 +543,9 @@ export interface GameState {
   civilizations: Civilization[];
   activeMission?: Mission;
   completedMissions: CompletedMissionRecord[];
+  resourceHistory: ResourceHistoryPoint[];
   journal: JournalEntry[];
+  eventLog: HudEventEntry[];
   earthInventory: EarthInventory;
   pastJourneys: PastJourneyMarker[];
   paragonGlobal: number; // -100 to +100
@@ -275,5 +557,75 @@ export interface GameState {
     planetsSurveyed: number;
     debrisSalvaged: number;
     totalDistanceTraveledLightDays: number;
+    crewFatalities?: number;
   };
 }
+
+export type EnemyTacticalStatus =
+  | 'Shielded'
+  | 'Engaged'
+  | 'Shields Breached'
+  | 'Disrupted'
+  | 'Counter-Attacking'
+  | 'Critical'
+  | 'Neutralized';
+
+export interface MissionStepTacticalFeedback {
+  stageIndex: number;
+  specialistName: string;
+  skillUsed: keyof CrewStats;
+  damageDealt: number;
+  hullDamageTaken: number;
+  shieldMitigated: number;
+  stressDelta: number;
+  isCriticalStrike: boolean;
+  isCriticalBreach: boolean;
+  enemyStatusTransition: EnemyTacticalStatus;
+  statusEffectApplied: string;
+}
+
+export interface MissionStepResult {
+  success: boolean;
+  roll: number;
+  effectiveSkill: number;
+  text: string;
+  crewDiedName?: string;
+  tactical?: MissionStepTacticalFeedback;
+}
+
+export type CivilizationTone = 'dramatic' | 'intense' | 'funny' | 'entertaining';
+
+export type CivilizationContextKind = 'mission' | 'encounter' | 'activity';
+
+export interface CivilizationInvolvementEffects {
+  alloy?: number;
+  dilithium?: number;
+  bioSamples?: number;
+  dataDisks?: number;
+  credits?: number;
+  food?: number;
+  fuel?: number;
+  hull?: number;
+  morale?: number;
+  stress?: number;
+  paragonDelta?: number;
+  civParagonDelta?: number;
+}
+
+export interface CivilizationInvolvementEvent {
+  id: string;
+  civilizationId: string;
+  civilizationName: string;
+  civilizationIcon: string;
+  relationship: Civilization['relationship'];
+  contextKind: CivilizationContextKind;
+  contextTitle: string;
+  tone: CivilizationTone;
+  headline: string;
+  narrative: string;
+  outcomeSummary: string;
+  effects: CivilizationInvolvementEffects;
+  day: number;
+}
+
+

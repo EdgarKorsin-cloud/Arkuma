@@ -13,6 +13,7 @@ import {
   Compass
 } from 'lucide-react';
 import { soundManager } from '../utils/sound';
+import { CivilizationArt2D } from './LowerDecksArt';
 
 export const CivilizationHub: React.FC = () => {
   const { state, addJournalEntry } = useGame();
@@ -121,14 +122,8 @@ export const CivilizationHub: React.FC = () => {
               <div>
                 <div className="flex items-start justify-between pb-3 border-b border-slate-800 mb-4">
                   <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 rounded-lg bg-cyan-950 border border-cyan-800/60 flex items-center justify-center text-cyan-400">
-                      {civ.category === 'Space Farers' ? (
-                        <Globe2 className="w-5 h-5" />
-                      ) : civ.category === 'Non-space traveling but Advanced' ? (
-                        <Cpu className="w-5 h-5" />
-                      ) : (
-                        <ShieldAlert className="w-5 h-5" />
-                      )}
+                    <div className="w-12 h-12 rounded-xl overflow-hidden cel-frame shrink-0">
+                      <CivilizationArt2D civId={civ.id} className="w-full h-full" />
                     </div>
                     <div>
                       <h3 className="font-display font-bold text-white text-base">

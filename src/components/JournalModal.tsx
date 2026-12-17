@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useGame } from '../context/GameContext';
-import { CompletedMissionRecord, JournalEntry } from '../types/game';
+import { CompletedMissionRecord, ResourceHistoryPoint } from '../types/game';
 import { 
   BookOpen, 
   X, 
@@ -11,30 +11,88 @@ import {
   Search, 
   Archive, 
   Crosshair, 
-  Award, 
-  ShieldAlert, 
   ChevronDown, 
   ChevronUp, 
   Users, 
-  Sparkles, 
   Globe2, 
-  Wrench, 
-  Cpu, 
-  Zap,
-  Filter
+  Wrench,
+  Activity,
+  Fuel,
+  Shield,
+  HeartHandshake
 } from 'lucide-react';
+import {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ReferenceLine
+} from 'recharts';
 import { soundManager } from '../utils/sound';
 
 interface JournalModalProps {
   onClose: () => void;
+  initialTab?: 'archive' | 'resources' | 'encounters' | 'daily';
 }
 
-export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
-  const { state } = useGame();
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{
+    dataKey?: string;
+    value?: number;
+    color?: string;
+    payload?: ResourceHistoryPoint;
+  }>;
+}
+
+const ResourceChartTooltip: React.FC<CustomTooltipProps> = ({ active, payload }) => {
+  if (!active || !payload || payload.length === 0) return null;
+  const point = payload[0]?.payload;
+  if (!point) return null;
+
+  return (
+    <div className="bg-slate-950/95 border border-cyan-500/40 rounded-xl p-3 shadow-2xl text-xs font-mono-sci min-w-[200px]">
+      <div className="flex items-center justify-between border-b border-slate-800 pb-1.5 mb-2">
+        <span className="text-cyan-400 font-bold">{point.label}</span>
+        <span className="text-[10px] text-slate-400">Telemetry</span>
+      </div>
+      <p className="text-[11px] text-slate-200 font-sans mb-2 leading-snug">
+        {point.event}
+      </p>
+      <div className="space-y-1">
+        {payload.map((entry) => (
+          <div key={entry.dataKey} className="flex items-center justify-between">
+            <span className="flex items-center space-x-1.5 text-slate-300 capitalize">
+              <span
+                className="w-2 h-2 rounded-full inline-block"
+                style={{ backgroundColor: entry.color }}
+              />
+              <span>{entry.dataKey}</span>
+            </span>
+            <span className="font-bold text-white">{entry.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+export const JournalModal: React.FC<JournalModalProps> = ({ onClose, initialTab = 'archive' }) => {
+  const { state, refuelShip } = useGame();
   
-  // Navigation tabs: 'archive' (Mission Log Archive), 'daily' (Daily Captain's Log), 'encounters' (Historical Encounters)
-  const [activeTab, setActiveTab] = useState<'archive' | 'daily' | 'encounters'>('archive');
+  // Navigation tabs: 'archive' (Mission Log Archive), 'resources' (Resource Usage History), 'encounters' (Historical Encounters), 'daily' (Daily Captain's Log)
+  const [activeTab, setActiveTab] = useState<'archive' | 'resources' | 'encounters' | 'daily'>(initialTab);
   
+  // Series visibility toggles for Resource Usage History chart
+  const [visibleSeries, setVisibleSeries] = useState<{ fuel: boolean; hull: boolean; morale: boolean }>({
+    fuel: true,
+    hull: true,
+    morale: true
+  });
+
   // Filters for Archive
   const [archiveFilterOutcome, setArchiveFilterOutcome] = useState<string>('All');
   const [archiveSearchQuery, setArchiveSearchQuery] = useState<string>('');
@@ -45,6 +103,19 @@ export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
   const [dailySearchQuery, setDailySearchQuery] = useState<string>('');
 
   const completedMissions = state.completedMissions || [];
+  const resourceHistory = state.resourceHistory && state.resourceHistory.length > 0
+    ? state.resourceHistory
+    : [
+        {
+          id: 'fallback-0',
+          day: state.currentDay,
+          label: `Day ${state.currentDay}`,
+          event: 'Current Telemetry Snapshot',
+          fuel: state.ship.fuelCurrent ?? 100,
+          hull: state.ship.hullMax > 0 ? Math.round((state.ship.hullCurrent / state.ship.hullMax) * 100) : 100,
+          morale: state.ship.morale ?? 88
+        }
+      ];
 
   // Filtered Archive records
   const filteredMissions = completedMissions.filter(m => {
@@ -83,12 +154,30 @@ export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
   const totalPartial = completedMissions.filter(m => m.outcome === 'partial').length;
   const totalSuccesses = totalVictories + totalPartial;
   const totalAttempts = completedMissions.length;
-  const successRate = totalAttempts > 0 ? Math.round((totalSuccesses / totalAttempts) * 100) : 0;
   
   const totalXpEarned = completedMissions.reduce((acc, m) => acc + (m.totalRewards?.xp || 0), 0);
   const totalDilithiumEarned = completedMissions.reduce((acc, m) => acc + (m.totalRewards?.dilithium || 0), 0);
   const totalAlloyEarned = completedMissions.reduce((acc, m) => acc + (m.totalRewards?.alloy || 0), 0);
-  const totalDataDisksEarned = completedMissions.reduce((acc, m) => acc + (m.totalRewards?.dataDisks || 0), 0);
+
+  // Resource metrics
+  const fuelMax = state.ship.fuelMax || 100;
+  const currentFuelRaw = state.ship.fuelCurrent ?? fuelMax;
+  const currentFuelPct = fuelMax > 0 ? Math.round((currentFuelRaw / fuelMax) * 100) : 100;
+  const currentHullPct = state.ship.hullMax > 0 ? Math.round((state.ship.hullCurrent / state.ship.hullMax) * 100) : 100;
+  const currentMorale = state.ship.morale ?? 88;
+  const firstPoint = resourceHistory[0];
+  const fuelDelta = currentFuelPct - firstPoint.fuel;
+  const hullDelta = currentHullPct - firstPoint.hull;
+  const moraleDelta = currentMorale - firstPoint.morale;
+
+  const toggleSeries = (key: 'fuel' | 'hull' | 'morale') => {
+    soundManager.playClick();
+    setVisibleSeries(prev => {
+      const next = { ...prev, [key]: !prev[key] };
+      if (!next.fuel && !next.hull && !next.morale) return prev; // Keep at least one active
+      return next;
+    });
+  };
 
   const toggleExpand = (id: string) => {
     soundManager.playClick();
@@ -146,10 +235,10 @@ export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
         </div>
 
         {/* Primary Tab Switcher */}
-        <div className="px-5 pt-2 border-b border-slate-800 bg-slate-950/60 flex space-x-2">
+        <div className="px-5 pt-2 border-b border-slate-800 bg-slate-950/60 flex space-x-2 overflow-x-auto">
           <button
             onClick={() => { soundManager.playClick(); setActiveTab('archive'); }}
-            className={`py-2 px-3.5 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors flex items-center space-x-1.5 ${
+            className={`py-2 px-3.5 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors flex items-center space-x-1.5 shrink-0 ${
               activeTab === 'archive'
                 ? 'border-cyan-400 text-cyan-300 bg-slate-900 shadow-sm'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -160,8 +249,20 @@ export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
           </button>
 
           <button
+            onClick={() => { soundManager.playClick(); setActiveTab('resources'); }}
+            className={`py-2 px-3.5 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors flex items-center space-x-1.5 shrink-0 ${
+              activeTab === 'resources'
+                ? 'border-emerald-400 text-emerald-300 bg-slate-900 shadow-sm'
+                : 'border-transparent text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Activity className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Resource Usage History</span>
+          </button>
+
+          <button
             onClick={() => { soundManager.playClick(); setActiveTab('encounters'); }}
-            className={`py-2 px-3.5 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors flex items-center space-x-1.5 ${
+            className={`py-2 px-3.5 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors flex items-center space-x-1.5 shrink-0 ${
               activeTab === 'encounters'
                 ? 'border-indigo-400 text-indigo-300 bg-slate-900 shadow-sm'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -173,7 +274,7 @@ export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
 
           <button
             onClick={() => { soundManager.playClick(); setActiveTab('daily'); }}
-            className={`py-2 px-3.5 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors flex items-center space-x-1.5 ${
+            className={`py-2 px-3.5 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors flex items-center space-x-1.5 shrink-0 ${
               activeTab === 'daily'
                 ? 'border-sky-400 text-sky-300 bg-slate-900 shadow-sm'
                 : 'border-transparent text-slate-400 hover:text-slate-200'
@@ -195,8 +296,8 @@ export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
                   <span className="text-white font-bold">{completedMissions.length} Missions</span>
                 </div>
                 <div className="bg-slate-900/80 p-2 rounded-lg border border-slate-800/80">
-                  <span className="text-[10px] text-slate-500 block">SUCCESS RATE</span>
-                  <span className="text-emerald-400 font-bold">{successRate}% ({totalSuccesses} Won)</span>
+                  <span className="text-[10px] text-slate-500 block">MISSIONS WON</span>
+                  <span className="text-emerald-400 font-bold">{totalSuccesses} / {totalAttempts} Won</span>
                 </div>
                 <div className="bg-slate-900/80 p-2 rounded-lg border border-slate-800/80">
                   <span className="text-[10px] text-slate-500 block">XP RECOVERED</span>
@@ -382,12 +483,12 @@ export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
                                     {stage.passed ? (
                                       <span className="text-emerald-400 flex items-center font-bold">
                                         <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                                        Rolled {stage.rollResult ?? '—'} vs {stage.effectiveSkill ?? '—'}%
+                                        Rolled {stage.rollResult ?? '—'} (Passed)
                                       </span>
                                     ) : (
                                       <span className="text-rose-400 flex items-center font-bold">
                                         <XCircle className="w-3.5 h-3.5 mr-1" />
-                                        Rolled {stage.rollResult ?? '—'} vs {stage.effectiveSkill ?? '—'}%
+                                        Rolled {stage.rollResult ?? '—'} (Failed)
                                       </span>
                                     )}
                                     <span className="text-[10px] text-slate-500 block">
@@ -408,7 +509,252 @@ export const JournalModal: React.FC<JournalModalProps> = ({ onClose }) => {
           </div>
         )}
 
-        {/* TAB 2: HISTORICAL ENCOUNTERS */}
+        {/* TAB 2: RESOURCE USAGE HISTORY */}
+        {activeTab === 'resources' && (
+          <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            {/* Current Status KPI Summary Banner */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono-sci">
+              {/* Fuel Card */}
+              <div className="bg-slate-950/80 border border-cyan-800/40 rounded-xl p-3.5 flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] uppercase text-cyan-400 font-bold flex items-center space-x-1.5">
+                    <Fuel className="w-3.5 h-3.5" />
+                    <span>Fuel Reserve</span>
+                  </span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                    fuelDelta >= 0 ? 'bg-cyan-950 text-cyan-300' : 'bg-amber-950 text-amber-300'
+                  }`}>
+                    {fuelDelta >= 0 ? `+${fuelDelta}` : `${fuelDelta}`} vs Day {firstPoint.day}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-2xl font-display font-bold text-white">{Math.round(currentFuelRaw)} / {fuelMax}</span>
+                  <button
+                    onClick={() => refuelShip()}
+                    disabled={currentFuelRaw >= fuelMax || state.earthInventory.dilithium < 10}
+                    className={`px-2 py-1 rounded text-[10px] font-bold transition-colors ${
+                      currentFuelRaw < fuelMax && state.earthInventory.dilithium >= 10
+                        ? 'bg-cyan-600 hover:bg-cyan-500 text-white'
+                        : 'bg-slate-900 text-slate-500 border border-slate-800 cursor-not-allowed'
+                    }`}
+                    title="Synthesize +30 Fuel using 10 Dilithium"
+                  >
+                    +30 (10 Dilithium)
+                  </button>
+                </div>
+                <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden mt-2">
+                  <div className="bg-cyan-400 h-full transition-all" style={{ width: `${currentFuelPct}%` }} />
+                </div>
+              </div>
+
+              {/* Hull Card */}
+              <div className="bg-slate-950/80 border border-emerald-800/40 rounded-xl p-3.5 flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] uppercase text-emerald-400 font-bold flex items-center space-x-1.5">
+                    <Shield className="w-3.5 h-3.5" />
+                    <span>Hull Integrity</span>
+                  </span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                    hullDelta >= 0 ? 'bg-emerald-950 text-emerald-300' : 'bg-rose-950 text-rose-300'
+                  }`}>
+                    {hullDelta >= 0 ? `+${hullDelta}` : `${hullDelta}`} vs Day {firstPoint.day}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-2xl font-display font-bold text-white">{state.ship.hullCurrent} / {state.ship.hullMax}</span>
+                  <span className="text-[11px] text-slate-400">
+                    Index {currentHullPct}
+                  </span>
+                </div>
+                <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden mt-2">
+                  <div
+                    className={`h-full transition-all ${currentHullPct < 35 ? 'bg-rose-500' : 'bg-emerald-400'}`}
+                    style={{ width: `${currentHullPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {/* Morale Card */}
+              <div className="bg-slate-950/80 border border-amber-800/40 rounded-xl p-3.5 flex flex-col justify-between">
+                <div className="flex items-center justify-between mb-1.5">
+                  <span className="text-[11px] uppercase text-amber-400 font-bold flex items-center space-x-1.5">
+                    <HeartHandshake className="w-3.5 h-3.5" />
+                    <span>Crew Morale</span>
+                  </span>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                    moraleDelta >= 0 ? 'bg-emerald-950 text-emerald-300' : 'bg-rose-950 text-rose-300'
+                  }`}>
+                    {moraleDelta >= 0 ? `+${moraleDelta}` : `${moraleDelta}`} vs Day {firstPoint.day}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-2xl font-display font-bold text-white">{currentMorale}</span>
+                  <span className="text-[11px] text-slate-400">
+                    {currentMorale >= 80 ? 'High Spirits' : currentMorale >= 55 ? 'Steady' : currentMorale >= 30 ? 'Strained' : 'Critical'}
+                  </span>
+                </div>
+                <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden mt-2">
+                  <div className="bg-amber-400 h-full transition-all" style={{ width: `${currentMorale}%` }} />
+                </div>
+              </div>
+            </div>
+
+            {/* Recharts LineChart Container */}
+            <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-4 shadow-inner">
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <div>
+                  <h3 className="text-sm font-display font-bold text-white">
+                    Voyage Telemetry Trends ({resourceHistory.length} Checkpoints)
+                  </h3>
+                  <p className="text-[11px] text-slate-400 font-mono-sci">
+                    Fuel, Hull, and Morale tracked across star jumps, orbital transfers, and missions
+                  </p>
+                </div>
+
+                {/* Series Visibility Toggles */}
+                <div className="flex items-center space-x-2 text-xs font-mono-sci">
+                  <button
+                    onClick={() => toggleSeries('fuel')}
+                    className={`px-2.5 py-1 rounded-lg border flex items-center space-x-1.5 transition-all ${
+                      visibleSeries.fuel
+                        ? 'bg-cyan-950/70 border-cyan-500/60 text-cyan-300'
+                        : 'bg-slate-900 border-slate-800 text-slate-500 opacity-60'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                    <span>Fuel</span>
+                  </button>
+
+                  <button
+                    onClick={() => toggleSeries('hull')}
+                    className={`px-2.5 py-1 rounded-lg border flex items-center space-x-1.5 transition-all ${
+                      visibleSeries.hull
+                        ? 'bg-emerald-950/70 border-emerald-500/60 text-emerald-300'
+                        : 'bg-slate-900 border-slate-800 text-slate-500 opacity-60'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <span>Hull</span>
+                  </button>
+
+                  <button
+                    onClick={() => toggleSeries('morale')}
+                    className={`px-2.5 py-1 rounded-lg border flex items-center space-x-1.5 transition-all ${
+                      visibleSeries.morale
+                        ? 'bg-amber-950/70 border-amber-500/60 text-amber-300'
+                        : 'bg-slate-900 border-slate-800 text-slate-500 opacity-60'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-amber-400" />
+                    <span>Morale</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="h-64 sm:h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart
+                    data={resourceHistory}
+                    margin={{ top: 10, right: 16, left: -12, bottom: 4 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.14)" />
+                    <XAxis
+                      dataKey="label"
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      tickLine={false}
+                      axisLine={{ stroke: '#334155' }}
+                    />
+                    <YAxis
+                      domain={[0, 100]}
+                      stroke="#94a3b8"
+                      fontSize={11}
+                      tickLine={false}
+                      axisLine={{ stroke: '#334155' }}
+                    />
+                    <Tooltip content={<ResourceChartTooltip />} />
+                    <ReferenceLine
+                      y={25}
+                      stroke="rgba(244, 63, 94, 0.45)"
+                      strokeDasharray="4 4"
+                      label={{ value: 'Critical (25)', fill: '#fb7185', fontSize: 10, position: 'insideTopRight' }}
+                    />
+                    {visibleSeries.fuel && (
+                      <Line
+                        type="monotone"
+                        dataKey="fuel"
+                        name="Fuel"
+                        stroke="#22d3ee"
+                        strokeWidth={2.5}
+                        dot={{ r: 3.5, fill: '#22d3ee', strokeWidth: 0 }}
+                        activeDot={{ r: 5.5, stroke: '#083344', strokeWidth: 2 }}
+                      />
+                    )}
+                    {visibleSeries.hull && (
+                      <Line
+                        type="monotone"
+                        dataKey="hull"
+                        name="Hull"
+                        stroke="#34d399"
+                        strokeWidth={2.5}
+                        dot={{ r: 3.5, fill: '#34d399', strokeWidth: 0 }}
+                        activeDot={{ r: 5.5, stroke: '#022c22', strokeWidth: 2 }}
+                      />
+                    )}
+                    {visibleSeries.morale && (
+                      <Line
+                        type="monotone"
+                        dataKey="morale"
+                        name="Morale"
+                        stroke="#fbbf24"
+                        strokeWidth={2.5}
+                        dot={{ r: 3.5, fill: '#fbbf24', strokeWidth: 0 }}
+                        activeDot={{ r: 5.5, stroke: '#451a03', strokeWidth: 2 }}
+                      />
+                    )}
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              {resourceHistory.length <= 1 && (
+                <p className="text-[11px] text-slate-400 font-mono-sci text-center mt-2">
+                  Jump to star systems, survey planets, or resolve mission stages to plot live telemetry trends over your 5-year voyage.
+                </p>
+              )}
+            </div>
+
+            {/* Telemetry Checkpoint History Table */}
+            <div className="space-y-2">
+              <span className="text-xs font-mono-sci uppercase text-slate-400 block">
+                Recorded Telemetry Checkpoints ({resourceHistory.length})
+              </span>
+
+              <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                {[...resourceHistory].reverse().map((pt) => (
+                  <div
+                    key={pt.id}
+                    className="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs font-mono-sci"
+                  >
+                    <div className="flex items-center space-x-2.5">
+                      <span className="px-2 py-0.5 rounded bg-slate-900 text-cyan-400 font-bold border border-slate-800">
+                        {pt.label}
+                      </span>
+                      <span className="text-slate-200 font-sans">{pt.event}</span>
+                    </div>
+
+                    <div className="flex items-center space-x-3 text-[11px]">
+                      <span className="text-cyan-300">Fuel: <strong>{pt.fuel}</strong></span>
+                      <span className="text-emerald-300">Hull: <strong>{pt.hull}</strong></span>
+                      <span className="text-amber-300">Morale: <strong>{pt.morale}</strong></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: HISTORICAL ENCOUNTERS */}
         {activeTab === 'encounters' && (
           <div className="p-4 sm:p-5 flex-1 overflow-y-auto space-y-4">
             <div className="bg-slate-950/60 p-3.5 rounded-xl border border-indigo-800/50">

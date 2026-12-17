@@ -2,25 +2,26 @@ import React from 'react';
 import { useGame } from '../context/GameContext';
 import { 
   Rocket, 
-  Shield, 
-  Zap, 
-  BatteryCharging, 
   Clock, 
   BookOpen, 
   Building2, 
   Layers, 
   Volume2, 
   VolumeX, 
-  Code,
-  Users
+  Users,
+  ArrowUpCircle
 } from 'lucide-react';
+import { ResourceMonitor } from './ResourceMonitor';
+import { MiniShipSpriteSVG } from './LowerDecksArt';
+import { NavyRankBadge } from './NavyRankBadge';
+import { SoundtrackControl } from './SoundtrackControl';
 
 interface NavbarProps {
-  activeTab: 'galaxy' | 'ship' | 'crew' | 'diplomacy';
-  setActiveTab: (tab: 'galaxy' | 'ship' | 'crew' | 'diplomacy') => void;
+  activeTab: 'galaxy' | 'ship' | 'upgrades' | 'crew' | 'diplomacy';
+  setActiveTab: (tab: 'galaxy' | 'ship' | 'upgrades' | 'crew' | 'diplomacy') => void;
   onOpenJournal: () => void;
+  onOpenResourceHistory?: () => void;
   onOpenEarthCommand: () => void;
-  onOpenAssetStudio: () => void;
   onReturnToMenu: () => void;
 }
 
@@ -28,8 +29,8 @@ export const Navbar: React.FC<NavbarProps> = ({
   activeTab,
   setActiveTab,
   onOpenJournal,
+  onOpenResourceHistory,
   onOpenEarthCommand,
-  onOpenAssetStudio,
   onReturnToMenu
 }) => {
   const { state, soundEnabled, toggleSound, end5YearJourney } = useGame();
@@ -38,8 +39,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   const currentDayOfYear = (state.currentDay % 365) + 1;
   const daysRemaining = Math.max(0, state.maxJourneyDays - state.currentDay);
   const progressPercent = Math.min(100, Math.round((state.currentDay / state.maxJourneyDays) * 100));
-
-  const hullPercent = Math.round((state.ship.hullCurrent / state.ship.hullMax) * 100);
 
   return (
     <header className="sticky top-0 z-40 bg-slate-950/90 backdrop-blur-md border-b border-cyan-500/20 px-3 py-2 sm:px-6">
@@ -51,8 +50,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             className="group flex items-center space-x-2 text-left focus:outline-none"
             title="Return to Main Menu"
           >
-            <div className="w-8 h-8 rounded bg-gradient-to-tr from-cyan-600 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-transform">
-              <Rocket className="w-4 h-4 text-white" />
+            <div className="w-9 h-9 rounded-lg bg-slate-900 border-2 border-cyan-500/60 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition-transform">
+              <MiniShipSpriteSVG type={state.ship.type} className="w-7 h-7" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
@@ -71,7 +70,9 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* 5-Year Journey Day Clock & Status Gauges */}
-        <div className="flex items-center space-x-4 sm:space-x-6">
+        <div className="flex items-center space-x-3 sm:space-x-4">
+          <NavyRankBadge xp={state.playerXp ?? 0} compact />
+
           {/* Day & Year Clock */}
           <div className="bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1 text-center min-w-[130px]">
             <div className="flex items-center justify-between text-[11px] font-mono-sci text-slate-400">
@@ -79,7 +80,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <Clock className="w-3 h-3 mr-1" />
                 Y{currentYear} D{currentDayOfYear}
               </span>
-              <span>{state.currentDay} / {state.maxJourneyDays}d</span>
+              <span className="tabular-nums">{state.currentDay} / {state.maxJourneyDays}d</span>
             </div>
             <div className="w-full bg-slate-800 h-1.5 rounded-full mt-1 overflow-hidden">
               <div 
@@ -92,43 +93,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </div>
 
-          {/* Vitals: Hull, Power, Energy */}
-          <div className="hidden md:flex items-center space-x-4 text-xs font-mono-sci">
-            {/* Hull */}
-            <div className="flex items-center space-x-1.5" title={`Hull: ${state.ship.hullCurrent}/${state.ship.hullMax}`}>
-              <Shield className={`w-3.5 h-3.5 ${hullPercent < 35 ? 'text-rose-400 animate-pulse' : 'text-emerald-400'}`} />
-              <div className="w-16">
-                <div className="flex justify-between text-[10px] text-slate-400">
-                  <span>HULL</span>
-                  <span>{hullPercent}%</span>
-                </div>
-                <div className="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full ${hullPercent < 35 ? 'bg-rose-500' : 'bg-emerald-500'}`}
-                    style={{ width: `${hullPercent}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Power */}
-            <div className="flex items-center space-x-1.5" title={`Power: ${state.ship.power}`}>
-              <Zap className="w-3.5 h-3.5 text-amber-400" />
-              <div>
-                <span className="text-[10px] text-slate-400 block">PWR</span>
-                <span className="text-amber-300 font-bold">{state.ship.power}</span>
-              </div>
-            </div>
-
-            {/* Energy */}
-            <div className="flex items-center space-x-1.5" title={`Energy: ${state.ship.energy}`}>
-              <BatteryCharging className="w-3.5 h-3.5 text-cyan-400" />
-              <div>
-                <span className="text-[10px] text-slate-400 block">ENG</span>
-                <span className="text-cyan-300 font-bold">{state.ship.energy}</span>
-              </div>
-            </div>
-          </div>
+          {/* HUD Resource Monitor */}
+          <ResourceMonitor
+            onInspectShip={() => setActiveTab('ship')}
+            onInspectResources={onOpenResourceHistory || onOpenJournal}
+          />
         </div>
 
         {/* View Switcher Tabs & Tools */}
@@ -157,6 +126,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span className="hidden sm:inline">Ship Interior</span>
             </button>
             <button
+              onClick={() => setActiveTab('upgrades')}
+              className={`px-2.5 py-1 text-xs rounded font-medium transition-colors flex items-center space-x-1 ${
+                activeTab === 'upgrades' 
+                  ? 'bg-amber-500 text-slate-950 font-bold shadow' 
+                  : 'text-slate-400 hover:text-amber-300'
+              }`}
+            >
+              <ArrowUpCircle className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Upgrades</span>
+            </button>
+            <button
               onClick={() => setActiveTab('crew')}
               className={`px-2.5 py-1 text-xs rounded font-medium transition-colors flex items-center space-x-1 ${
                 activeTab === 'crew' 
@@ -165,7 +145,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               }`}
             >
               <Users className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Crew ({state.crew.length})</span>
+              <span className="hidden sm:inline">Crew ({state.crew.filter(c => !c.isDead).length})</span>
             </button>
             <button
               onClick={() => setActiveTab('diplomacy')}
@@ -197,18 +177,12 @@ export const Navbar: React.FC<NavbarProps> = ({
             <Building2 className="w-4 h-4" />
           </button>
 
-          <button
-            onClick={onOpenAssetStudio}
-            className="p-1.5 rounded-lg bg-indigo-950/60 border border-indigo-700/50 text-indigo-300 hover:text-indigo-100 hover:border-indigo-400 transition-colors"
-            title="Asset Sharing & Unity C# Bridge"
-          >
-            <Code className="w-4 h-4" />
-          </button>
+          <SoundtrackControl />
 
           <button
             onClick={toggleSound}
             className="p-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 transition-colors"
-            title={soundEnabled ? 'Mute SFX' : 'Enable SFX'}
+            title={soundEnabled ? 'Mute Audio' : 'Enable Audio'}
           >
             {soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-slate-600" />}
           </button>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BookOpen, X, Rocket, Users, Crosshair, Globe, Shield, Sparkles } from 'lucide-react';
+import { BookOpen, X } from 'lucide-react';
 import { soundManager } from '../utils/sound';
 
 interface CodexModalProps {
@@ -7,7 +7,7 @@ interface CodexModalProps {
 }
 
 export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
-  const [section, setSection] = useState<'ships' | 'crew' | 'missions' | 'civs'>('ships');
+  const [section, setSection] = useState<'ships' | 'crew' | 'missions' | 'quadrants' | 'civs'>('ships');
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
@@ -23,7 +23,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                 Arkuma Holocron & Codex
               </h2>
               <span className="text-xs font-mono-sci text-slate-400">
-                Official Rules, Ship Classes, Roster Roles, Mission Flows, and Civilizations
+                Official Rules, Ship Classes, Roster Roles, Missions, and Civilizations
               </span>
             </div>
           </div>
@@ -37,14 +37,14 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
         </div>
 
         {/* Navigation tabs */}
-        <div className="px-5 pt-3 border-b border-slate-800 bg-slate-950/40 flex space-x-2">
+        <div className="px-5 pt-3 border-b border-slate-800 bg-slate-950/40 flex flex-wrap gap-1.5">
           <button
             onClick={() => { soundManager.playClick(); setSection('ships'); }}
             className={`py-2 px-3 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors ${
               section === 'ships' ? 'border-cyan-400 text-cyan-300 bg-slate-900' : 'border-transparent text-slate-400'
             }`}
           >
-            Starships & Compartments
+            Starships &amp; Compartments
           </button>
           <button
             onClick={() => { soundManager.playClick(); setSection('crew'); }}
@@ -52,7 +52,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
               section === 'crew' ? 'border-cyan-400 text-cyan-300 bg-slate-900' : 'border-transparent text-slate-400'
             }`}
           >
-            Crew Roles & Fatigue
+            Crew Roles &amp; Fatigue
           </button>
           <button
             onClick={() => { soundManager.playClick(); setSection('missions'); }}
@@ -60,7 +60,15 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
               section === 'missions' ? 'border-cyan-400 text-cyan-300 bg-slate-900' : 'border-transparent text-slate-400'
             }`}
           >
-            9 Missions & Flow Diagrams
+            9 Mission Archetypes
+          </button>
+          <button
+            onClick={() => { soundManager.playClick(); setSection('quadrants'); }}
+            className={`py-2 px-3 text-xs font-mono-sci rounded-t-lg border-b-2 font-bold transition-colors ${
+              section === 'quadrants' ? 'border-cyan-400 text-cyan-300 bg-slate-900' : 'border-transparent text-slate-400'
+            }`}
+          >
+            Arkuma Quadrants &amp; Gateways
           </button>
           <button
             onClick={() => { soundManager.playClick(); setSection('civs'); }}
@@ -68,7 +76,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
               section === 'civs' ? 'border-cyan-400 text-cyan-300 bg-slate-900' : 'border-transparent text-slate-400'
             }`}
           >
-            Alien Civilizations & Morality
+            Alien Civilizations &amp; Morality
           </button>
         </div>
 
@@ -99,14 +107,17 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
 
           {section === 'crew' && (
             <div className="space-y-4">
-              <h3 className="text-base font-display font-bold text-white">Crew Statistics & Exhaustion Rules</h3>
+              <h3 className="text-base font-display font-bold text-white">Crew Statistics &amp; Exhaustion Rules</h3>
               <p>
-                Every crew member has 5 stats (1-100): <strong>Science, Diplomacy, Engineering, Security, Medicine</strong>. Ships launch with 6 starting crew members and 2 vacant berths for recruits.
+                Every crew member has 5 core disciplines (1–100): <strong>Science, Diplomacy, Engineering, Security, Medicine</strong>, along with personal specialty traits that influence expedition outcomes. Ships launch with 6 starting crew members and 2 vacant berths for recruits.
               </p>
               <div className="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
-                <span className="text-amber-300 font-bold font-mono-sci block">Rule: Step Fatigue & Rest</span>
+                <span className="text-amber-300 font-bold font-mono-sci block">Rule: Step Fatigue &amp; Mission Stress</span>
                 <p>
-                  After each mission step completed, a crew member must rest for one step. If assigned to two steps in a row, they suffer a severe fatigue penalty (-20% check chance), unless they have the <em>Leader</em> trait which grants immunity to exhaustion!
+                  After each mission step completed, a crew member should rest for one step. Assigning an officer to consecutive steps inflicts a noticeable fatigue penalty on performance—escalating with back-to-back exhaustion—unless they possess the <em>Leader</em> trait granting immunity to exhaustion.
+                </p>
+                <p>
+                  Meanwhile, away-team missions and transit hazards accumulate shipboard <strong>Stress</strong>. Elevated stress drains crew morale and degrades mission readiness. Use the <strong>Rest Crew</strong> action on the <strong>Ship Status</strong> page—consuming 15 Food Rations gathered from planet surveys, mission rewards, or Sol Base—to lower stress, restore morale, and clear fatigue.
                 </p>
               </div>
             </div>
@@ -114,7 +125,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
 
           {section === 'missions' && (
             <div className="space-y-4">
-              <h3 className="text-base font-display font-bold text-white">9 Mission Archetypes & Stage Graphs</h3>
+              <h3 className="text-base font-display font-bold text-white">9 Mission Archetypes</h3>
               <ul className="list-disc pl-5 space-y-1 font-mono-sci text-xs">
                 <li>Search and Rescue (Security, Engineering, Diplomacy)</li>
                 <li>First Contact (Diplomacy, Security, Science)</li>
@@ -126,11 +137,32 @@ export const CodexModal: React.FC<CodexModalProps> = ({ onClose }) => {
                 <li>Building (Relay and station construction)</li>
                 <li>Military Ops (Assault & defense gauntlets)</li>
               </ul>
-              <div className="bg-slate-950 p-3 rounded-lg border border-slate-800 text-xs font-mono-sci">
-                <span className="text-cyan-400 font-bold block mb-1">FLOW STRUCTURES</span>
-                • Easy Flow: [Start] ➔ (Node 1) OR (Node 2) ➔ (Node 3) ➔ [Final]<br/>
-                • Medium Flow: [Start] ➔ (Node 1) ➔ (Node 2) ➔ (Node 3) ➔ (Node 4) ➔ [Final]<br/>
-                • Hard Flow: [Start] ➔ (Node 1) ➔ (Node 2) ➔ (Node 3) ➔ (Node 4) ➔ (Node 5) ➔ [Final]
+            </div>
+          )}
+
+          {section === 'quadrants' && (
+            <div className="space-y-4">
+              <h3 className="text-base font-display font-bold text-white">The 4 Quadrants of Arkuma Galaxy</h3>
+              <p>
+                <strong>Arkuma Galaxy</strong> is divided into four vast, hyperlane-linked quadrants: <strong>Alpha</strong>, <strong>Beta</strong>, <strong>Charlie</strong>, and <strong>Delta</strong>. Travelling within a quadrant relies on uncharted hyperlane corridors—each star system&apos;s outgoing hyperlanes unlock only after every planet orbiting that star is fully surveyed.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono-sci text-xs">
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                  <span className="text-cyan-400 font-bold block mb-1">ALPHA QUADRANT</span>
+                  Starting sector anchored by Sol (Earth Base). Survey every Alpha system and construct the Alpha Quadrant Gateway to open Beta.
+                </div>
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                  <span className="text-amber-300 font-bold block mb-1">BETA QUADRANT</span>
+                  Unlocks once all Alpha systems are surveyed and the Alpha Gateway is operational. Complete Beta and build its Gateway to reach Charlie.
+                </div>
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                  <span className="text-indigo-300 font-bold block mb-1">CHARLIE QUADRANT</span>
+                  Unlocks once both Alpha and Beta are completely surveyed and linked by two operational Gateways.
+                </div>
+                <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
+                  <span className="text-rose-300 font-bold block mb-1">DELTA QUADRANT</span>
+                  Unlocks only after Alpha, Beta, and Charlie are all fully surveyed and three Quadrant Gateways stand operational.
+                </div>
               </div>
             </div>
           )}
