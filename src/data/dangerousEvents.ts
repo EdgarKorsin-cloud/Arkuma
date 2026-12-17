@@ -167,7 +167,7 @@ export function generateDangerousEvent(params: {
             primarySkill: 'security',
             difficulty: 56,
             riskSummary: 'Fail: -24 Hull, Morale drop, Crew KIA risk',
-            rewardSummary: 'Win: +28 Alloy, +18 Dilithium, +40 Naval XP',
+            rewardSummary: 'Win: +28 Alloy, +18 Dilithium, +20 Naval XP',
             winNarrative:
               'Coordinated phaser barrages seared Scylla’s jagged heads back into the basalt cliff while Arkuma cleared the strait!',
             failNarrative:
@@ -179,7 +179,7 @@ export function generateDangerousEvent(params: {
               moraleDeltaOnFail: -12,
               crewDeathRiskOnFail: 0.36,
               paragonDelta: 2,
-              rewardsOnWin: { alloy: 28, dilithium: 18, playerXp: 40 }
+              rewardsOnWin: { alloy: 28, dilithium: 18, playerXp: 20 }
             }
           },
           {
@@ -191,7 +191,7 @@ export function generateDangerousEvent(params: {
             primarySkill: 'engineering',
             difficulty: 58,
             riskSummary: 'Cost: -6 Fuel · Fail: -26 Hull, Crew KIA risk',
-            rewardSummary: 'Win: +20 Dilithium, +22 Data Disks, +42 Naval XP',
+            rewardSummary: 'Win: +20 Dilithium, +22 Data Disks, +21 Naval XP',
             winNarrative:
               'Engineering rode the maelstrom’s razor crest with millimeter precision, capturing dense gravimetric telemetry on exit!',
             failNarrative:
@@ -203,7 +203,7 @@ export function generateDangerousEvent(params: {
               moraleDeltaOnWin: 6,
               moraleDeltaOnFail: -10,
               crewDeathRiskOnFail: 0.22,
-              rewardsOnWin: { dilithium: 20, dataDisks: 22, playerXp: 42 }
+              rewardsOnWin: { dilithium: 20, dataDisks: 22, playerXp: 21 }
             }
           },
           {
@@ -255,7 +255,7 @@ export function generateDangerousEvent(params: {
           primarySkill: 'security',
           difficulty: 55,
           riskSummary: 'Fail: -22 Hull, Morale drop, Crew KIA risk',
-          rewardSummary: 'Win: +26 Alloy, +35 Credits, +36 Naval XP',
+          rewardSummary: 'Win: +26 Alloy, +35 Credits, +18 Naval XP',
           winNarrative:
             'A blinding plasma lance shattered the monolith’s main optic, blowing open the asteroid seal as Arkuma roared clear!',
           failNarrative:
@@ -266,7 +266,7 @@ export function generateDangerousEvent(params: {
             moraleDeltaOnWin: 6,
             moraleDeltaOnFail: -10,
             crewDeathRiskOnFail: 0.30,
-            rewardsOnWin: { alloy: 26, credits: 35, playerXp: 36 }
+            rewardsOnWin: { alloy: 26, credits: 35, playerXp: 18 }
           }
         },
         {
@@ -278,7 +278,7 @@ export function generateDangerousEvent(params: {
           primarySkill: 'diplomacy',
           difficulty: 50,
           riskSummary: 'Fail: -14 Hull, low KIA risk',
-          rewardSummary: 'Win: +16 Data Disks, +25 Credits, +30 Naval XP',
+          rewardSummary: 'Win: +16 Data Disks, +25 Credits, +15 Naval XP',
           winNarrative:
             'The ancient hunter-AI logged zero valid targets—"Nobody" slipped past its unsealed stone lock unscathed!',
           failNarrative:
@@ -290,7 +290,7 @@ export function generateDangerousEvent(params: {
             moraleDeltaOnFail: -6,
             crewDeathRiskOnFail: 0.12,
             paragonDelta: 4,
-            rewardsOnWin: { dataDisks: 16, credits: 25, playerXp: 30 }
+            rewardsOnWin: { dataDisks: 16, credits: 25, playerXp: 15 }
           }
         },
         {
@@ -345,7 +345,7 @@ export function generateDangerousEvent(params: {
           primarySkill: 'security',
           difficulty: 56,
           riskSummary: 'Fail: -22 Hull, Morale drop, Crew KIA risk',
-          rewardSummary: 'Win: +22 Alloy, +15 Dilithium, +30 Credits, +35 Naval XP',
+          rewardSummary: 'Win: +22 Alloy, +15 Dilithium, +30 Credits, +18 Naval XP',
           winNarrative: 'Precision phaser salvos crippled the pirate flagship while Security repelled every boarding grapple!',
           failNarrative: 'A salvo punched through deck plating during close-quarters fire, forcing an emergency disengagement!',
           effects: {
@@ -355,7 +355,7 @@ export function generateDangerousEvent(params: {
             moraleDeltaOnFail: -10,
             crewDeathRiskOnFail: 0.34,
             paragonDelta: 2,
-            rewardsOnWin: { alloy: 22, dilithium: 15, credits: 30, playerXp: 35 }
+            rewardsOnWin: { alloy: 22, dilithium: 15, credits: 30, playerXp: 18 }
           }
         },
         {
@@ -366,7 +366,7 @@ export function generateDangerousEvent(params: {
           primarySkill: 'engineering',
           difficulty: 52,
           riskSummary: 'Cost: -5 Fuel · Fail: -14 Hull, low KIA risk',
-          rewardSummary: 'Win: +12 Data Disks, +20 Naval XP, evade ambush',
+          rewardSummary: 'Win: +12 Data Disks, +10 Naval XP, evade ambush',
           winNarrative: 'Reactor over-boost blinded pirate targeting sweeps and cleared the interdiction envelope.',
           failNarrative: 'Thruster flare exposed the aft section to parting cannon bursts before breaking lock.',
           effects: {
@@ -376,7 +376,7 @@ export function generateDangerousEvent(params: {
             moraleDeltaOnWin: 3,
             moraleDeltaOnFail: -6,
             crewDeathRiskOnFail: 0.14,
-            rewardsOnWin: { dataDisks: 12, playerXp: 20 }
+            rewardsOnWin: { dataDisks: 12, playerXp: 10 }
           }
         },
         {
@@ -441,7 +441,7 @@ export function generateDangerousEvent(params: {
           primarySkill: 'security',
           difficulty: 58,
           riskSummary: 'Fail: -24 Hull, Crew KIA risk · Standing -10',
-          rewardSummary: 'Win: +20 Alloy, +18 Data Disks, +38 Naval XP',
+          rewardSummary: 'Win: +20 Alloy, +18 Data Disks, +19 Naval XP',
           winNarrative: `Disabled the ${civ.name} patrol emitters and punched clear of the blockade.`,
           failNarrative: `Enemy lances breached outer bulkheads before Arkuma warped clear of the patrol wing.`,
           effects: {
@@ -452,7 +452,7 @@ export function generateDangerousEvent(params: {
             crewDeathRiskOnFail: 0.32,
             paragonDelta: -4,
             civParagonDelta: -10,
-            rewardsOnWin: { alloy: 20, dataDisks: 18, playerXp: 38 }
+            rewardsOnWin: { alloy: 20, dataDisks: 18, playerXp: 19 }
           }
         },
         {
@@ -463,7 +463,7 @@ export function generateDangerousEvent(params: {
           primarySkill: 'diplomacy',
           difficulty: standingLabel === 'Hostile' ? 62 : 48,
           riskSummary: 'Fail: -15 Hull, low KIA risk · Win: Standing +8',
-          rewardSummary: 'Win: +25 Naval XP, +10 Data Disks, Standing +8',
+          rewardSummary: 'Win: +13 Naval XP, +10 Data Disks, Standing +8',
           winNarrative: `Your envoy calmed the ${civ.name} flight commander, turning a live firefight into a tense standoff resolution.`,
           failNarrative: `Diplomacy failed under jamming fire; stray shots scarred the dorsal hull during withdrawal.`,
           effects: {
@@ -474,7 +474,7 @@ export function generateDangerousEvent(params: {
             crewDeathRiskOnFail: 0.12,
             paragonDelta: 5,
             civParagonDelta: 8,
-            rewardsOnWin: { dataDisks: 10, playerXp: 25 }
+            rewardsOnWin: { dataDisks: 10, playerXp: 13 }
           }
         },
         {
@@ -529,7 +529,7 @@ export function generateDangerousEvent(params: {
           primarySkill: 'security',
           difficulty: 54,
           riskSummary: 'Fail: -23 Hull, Crew KIA risk',
-          rewardSummary: 'Win: +26 Bio-Samples, +12 Food, +32 Naval XP',
+          rewardSummary: 'Win: +26 Bio-Samples, +12 Food, +16 Naval XP',
           winNarrative: 'Coordinated point-defense bursts drove the creature into the void, leaving rich xenobiological tissue samples.',
           failNarrative: 'Bio-plasma discharge tore through an external bulkhead before the creature broke off!',
           effects: {
@@ -538,7 +538,7 @@ export function generateDangerousEvent(params: {
             moraleDeltaOnWin: 5,
             moraleDeltaOnFail: -9,
             crewDeathRiskOnFail: 0.30,
-            rewardsOnWin: { bioSamples: 26, food: 12, playerXp: 32 }
+            rewardsOnWin: { bioSamples: 26, food: 12, playerXp: 16 }
           }
         },
         {
@@ -549,7 +549,7 @@ export function generateDangerousEvent(params: {
           primarySkill: 'science',
           difficulty: 50,
           riskSummary: 'Fail: -14 Hull, low KIA risk',
-          rewardSummary: 'Win: +20 Bio-Samples, +14 Data Disks, +26 Naval XP',
+          rewardSummary: 'Win: +20 Bio-Samples, +14 Data Disks, +13 Naval XP',
           winNarrative: 'Subspace acoustic sweeps disoriented the fauna without collateral damage, yielding pristine telemetry.',
           failNarrative: 'The resonance frequency initially agitated the swarm, causing hull scoring before they scattered.',
           effects: {
@@ -559,7 +559,7 @@ export function generateDangerousEvent(params: {
             moraleDeltaOnFail: -6,
             crewDeathRiskOnFail: 0.12,
             paragonDelta: 4,
-            rewardsOnWin: { bioSamples: 20, dataDisks: 14, playerXp: 26 }
+            rewardsOnWin: { bioSamples: 20, dataDisks: 14, playerXp: 13 }
           }
         },
         {
@@ -612,7 +612,7 @@ export function generateDangerousEvent(params: {
         primarySkill: 'engineering',
         difficulty: 52,
         riskSummary: 'Fail: -20 Hull, Crew KIA risk',
-        rewardSummary: 'Win: +24 Bio-Samples, +14 Food, +30 Naval XP',
+        rewardSummary: 'Win: +24 Bio-Samples, +14 Food, +15 Naval XP',
         winNarrative: 'Superheated plasma vents sheared the tendrils cleanly while cargo scoops harvested nutrient pods.',
         failNarrative: 'Corrosive sap flared across ruptured conduits during the burn, injuring deck personnel!',
         effects: {
@@ -621,7 +621,7 @@ export function generateDangerousEvent(params: {
           moraleDeltaOnWin: 4,
           moraleDeltaOnFail: -8,
           crewDeathRiskOnFail: 0.28,
-          rewardsOnWin: { bioSamples: 24, food: 14, playerXp: 30 }
+          rewardsOnWin: { bioSamples: 24, food: 14, playerXp: 15 }
         }
       },
       {
@@ -632,7 +632,7 @@ export function generateDangerousEvent(params: {
         primarySkill: 'medicine',
         difficulty: 49,
         riskSummary: 'Fail: -13 Hull, low KIA risk',
-        rewardSummary: 'Win: +28 Bio-Samples, +16 Food, +26 Naval XP',
+        rewardSummary: 'Win: +28 Bio-Samples, +16 Food, +13 Naval XP',
         winNarrative: 'Neutralized the airborne toxins in seconds and harvested rare regenerative flora.',
         failNarrative: 'Spore exposure forced hasty bulkhead quarantines and bruised outer shields.',
         effects: {
@@ -642,7 +642,7 @@ export function generateDangerousEvent(params: {
           moraleDeltaOnFail: -6,
           crewDeathRiskOnFail: 0.14,
           paragonDelta: 3,
-          rewardsOnWin: { bioSamples: 28, food: 16, playerXp: 26 }
+          rewardsOnWin: { bioSamples: 28, food: 16, playerXp: 13 }
         }
       },
       {

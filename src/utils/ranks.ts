@@ -65,14 +65,14 @@ export function calculateMissionPlayerXpDelta(params: {
   difficulty: MissionDifficulty;
 }): number {
   const { outcome, passedCount, totalStagesAttempted, stageXpSum, difficulty } = params;
-  const diffBonus = difficulty === 'Hard' ? 40 : difficulty === 'Medium' ? 20 : 10;
+  const diffBonus = difficulty === 'Hard' ? 20 : difficulty === 'Medium' ? 10 : 5;
 
   if (outcome === 'victory') {
-    return Math.max(45, Math.round(stageXpSum * 0.6) + diffBonus);
+    return Math.max(22, Math.round(stageXpSum * 0.6) + diffBonus);
   }
   if (outcome === 'partial') {
     const ratio = totalStagesAttempted > 0 ? passedCount / totalStagesAttempted : 0.5;
-    return Math.max(20, Math.round(stageXpSum * 0.35 * ratio) + Math.round(diffBonus * 0.5));
+    return Math.max(10, Math.round(stageXpSum * 0.35 * ratio) + Math.round(diffBonus * 0.5));
   }
   if (outcome === 'failure') {
     return -(difficulty === 'Hard' ? 110 : difficulty === 'Medium' ? 85 : 65);

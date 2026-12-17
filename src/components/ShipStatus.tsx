@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { soundManager } from '../utils/sound';
 import { ShipArtwork2D, BridgeDeckArt2D } from './LowerDecksArt';
+import { HolographicShipDiagram } from './HolographicShipDiagram';
 import {
   REST_FOOD_COST,
   INITIAL_FOOD_RATIONS,
@@ -224,6 +225,14 @@ export const ShipStatus: React.FC<ShipStatusProps> = ({ onOpenUpgrades }) => {
     }
   };
 
+  const handleRepairHull = () => {
+    const ok = repairShip();
+    if (ok) {
+      scheduleActionEventRoll(SHIPBOARD_ACTION_EVENT_CHANCE);
+    }
+    return ok;
+  };
+
   const getBlockColor = (type: BlockType) => {
     switch (type) {
       case 'Labs': return 'bg-cyan-950/70 border-cyan-500/60 text-cyan-300';
@@ -375,12 +384,7 @@ export const ShipStatus: React.FC<ShipStatusProps> = ({ onOpenUpgrades }) => {
           <motion.button
             whileHover={state.ship.hullCurrent < state.ship.hullMax ? { scale: 1.03 } : undefined}
             whileTap={state.ship.hullCurrent < state.ship.hullMax ? { scale: 0.97 } : undefined}
-            onClick={() => {
-              const ok = repairShip();
-              if (ok) {
-                scheduleActionEventRoll(SHIPBOARD_ACTION_EVENT_CHANCE);
-              }
-            }}
+            onClick={handleRepairHull}
             disabled={state.ship.hullCurrent >= state.ship.hullMax}
             className={`px-3 py-1.5 rounded-lg text-xs font-mono-sci font-bold flex items-center space-x-1.5 transition-colors ${
               state.ship.hullCurrent < state.ship.hullMax
@@ -466,6 +470,18 @@ export const ShipStatus: React.FC<ShipStatusProps> = ({ onOpenUpgrades }) => {
           </div>
         </motion.div>
       </div>
+
+      {/* Interactive 3D-Style Holographic SVG Schematic & Real-Time Crew Stations */}
+      <HolographicShipDiagram
+        ship={state.ship}
+        crew={state.crew}
+        activeAwayTeamIds={state.activeAwayTeamIds || []}
+        hasActiveMission={Boolean(state.activeMission)}
+        selectedBlockIndex={selectedBlockIndex}
+        onSelectBlock={setSelectedBlockIndex}
+        onRepairHull={handleRepairHull}
+        onRestCrew={canRest ? handleRestCrew : undefined}
+      />
 
       {/* Crew Readiness, Stress & Mess Rest Quarters */}
       <motion.div

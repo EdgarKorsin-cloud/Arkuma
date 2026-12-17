@@ -49,14 +49,14 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Program Dual Shift Presets on the Synthesizer',
         tone: 'diplomatic',
         description: 'Establish separate day-watch and night-watch brew profiles plus a shared climate band.',
-        outcomeSummary: '+6 Morale · -6 Stress · +2 Paragon · +12 Crew XP',
+        outcomeSummary: '+6 Morale · -6 Stress · +2 Paragon · +6 Crew XP',
         resolutionText: `${first(a)} and ${first(b)} calibrated the dual-tap manifold together, turning a petty galley standoff into smoother shift handovers.`,
         effects: {
           morale: 6,
           stress: -6,
           paragon: 2,
           xpTarget: 'both',
-          xpAmount: 12
+          xpAmount: 6
         }
       },
       {
@@ -78,14 +78,14 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Enforce Strict Galley Protocol by Rank',
         tone: 'firm',
         description: 'Order both officers back to stations and lock synthesizer presets to Admiralty standard.',
-        outcomeSummary: '-3 Morale · +3 Stress · +15 Data Disks · +18 Crew XP',
+        outcomeSummary: '-3 Morale · +3 Stress · +15 Data Disks · +9 Crew XP',
         resolutionText: `The mess hall went pin-drop quiet. ${first(a)} and ${first(b)} returned to consoles promptly, channeling their remaining grit into telemetry logs.`,
         effects: {
           morale: -3,
           stress: 3,
           dataDisks: 15,
           xpTarget: 'both',
-          xpAmount: 18,
+          xpAmount: 9,
           paragon: -2
         }
       }
@@ -116,7 +116,7 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
           stress: -4,
           statBoost: { target: 'both', skill: 'engineering', amount: 2 },
           xpTarget: 'both',
-          xpAmount: 15
+          xpAmount: 8
         }
       },
       {
@@ -138,14 +138,14 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Authorize the Hot-Coil Burn Profile',
         tone: 'firm',
         description: 'Back aggressive engine output to shave travel strain at the cost of deck heat.',
-        outcomeSummary: '+6 Fuel · -4 Hull · +4 Stress · +20 Crew XP',
+        outcomeSummary: '+6 Fuel · -4 Hull · +4 Stress · +10 Crew XP',
         resolutionText: `The coils hummed fiercely as ${first(a)} reclaimed lost fuel efficiency, leaving ${first(b)} grumbling over scorched conduit paint.`,
         effects: {
           fuel: 6,
           hull: -4,
           stress: 4,
           xpTarget: 'both',
-          xpAmount: 20,
+          xpAmount: 10,
           paragon: -2
         }
       }
@@ -176,7 +176,7 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
           dataDisks: 12,
           statBoost: { target: 'both', skill: 'science', amount: 2 },
           xpTarget: 'both',
-          xpAmount: 14
+          xpAmount: 7
         }
       },
       {
@@ -197,13 +197,13 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Order Tactical Dark-Hull Running Condition',
         tone: 'firm',
         description: 'Mandate passive sensors only and drill security readiness across decks.',
-        outcomeSummary: '-2 Morale · +2 Security (Both) · +16 Crew XP',
+        outcomeSummary: '-2 Morale · +2 Security (Both) · +8 Crew XP',
         resolutionText: `The bridge dimmed to amber alert lighting as ${first(b)}'s stealth doctrine took over; ${first(a)} logged the objection dutifully.`,
         effects: {
           morale: -2,
           statBoost: { target: 'both', skill: 'security', amount: 2 },
           xpTarget: 'both',
-          xpAmount: 16
+          xpAmount: 8
         }
       }
     ]
@@ -225,14 +225,14 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Pair Them on a Joint Decontamination Walkthrough',
         tone: 'playful',
         description: 'Have them trade lab and tool-belt duties for one light watch so each sees the bottleneck.',
-        outcomeSummary: '+7 Morale · -6 Stress · +2 Medicine (Crew B) · +15 XP',
+        outcomeSummary: '+7 Morale · -6 Stress · +2 Medicine (Crew B) · +8 XP',
         resolutionText: `Watching ${first(a)} carefully balance petri slides while ${first(b)} wrestled a plasma coupler ended the argument in genuine laughter.`,
         effects: {
           morale: 7,
           stress: -6,
           statBoost: { target: 'b', skill: 'medicine', amount: 2 },
           xpTarget: 'both',
-          xpAmount: 15
+          xpAmount: 8
         }
       },
       {
@@ -254,13 +254,13 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Assign Extra Scrub-Watch Cleaning Rotation',
         tone: 'firm',
         description: 'Enforce decontamination fines and strict corridor discipline.',
-        outcomeSummary: '-3 Morale · +10 Credits · +12 Crew XP',
+        outcomeSummary: '-3 Morale · +10 Credits · +6 Crew XP',
         resolutionText: `The corridor floor gleamed by dawn, though ${first(a)} muttered through every swab stroke.`,
         effects: {
           morale: -3,
           credits: 10,
           xpTarget: 'both',
-          xpAmount: 12,
+          xpAmount: 6,
           paragon: -1
         }
       }
@@ -298,13 +298,13 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Praise the Quick Patch & Calm Tempers in Mess',
         tone: 'empathetic',
         description: 'Remind both officers that shared urgency saved hull integrity.',
-        outcomeSummary: '+6 Morale · -6 Stress · +14 Crew XP',
+        outcomeSummary: '+6 Morale · -6 Stress · +7 Crew XP',
         resolutionText: `A quiet nod from the captain cooled the locker bay, turning bruised pride into relief.`,
         effects: {
           morale: 6,
           stress: -6,
           xpTarget: 'both',
-          xpAmount: 14
+          xpAmount: 7
         }
       },
       {
@@ -356,14 +356,14 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Sit In & Share Stories of Home with Both Officers',
         tone: 'empathetic',
         description: 'Drop captain formality for twenty minutes and nurture their morale leadership.',
-        outcomeSummary: '+8 Morale · -7 Stress · +2 Diplomacy (Both) · +14 XP',
+        outcomeSummary: '+8 Morale · -7 Stress · +2 Diplomacy (Both) · +7 XP',
         resolutionText: `Seeing their captain listen in without rank barriers forged an unshakable bond across ${first(a)} and ${first(b)}'s squads.`,
         effects: {
           morale: 8,
           stress: -7,
           statBoost: { target: 'both', skill: 'diplomacy', amount: 2 },
           xpTarget: 'both',
-          xpAmount: 14,
+          xpAmount: 7,
           paragon: 3
         }
       },
@@ -372,13 +372,13 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Archive the Recording for Cultural First-Contact Packs',
         tone: 'diplomatic',
         description: 'Save their acoustic session onto Earth telemetry disks for alien envoy exchanges.',
-        outcomeSummary: '+6 Morale · +16 Data Disks · +12 Crew XP',
+        outcomeSummary: '+6 Morale · +16 Data Disks · +6 Crew XP',
         resolutionText: `${first(a)} and ${first(b)} beamed with pride polishing a genuine human cultural dispatch for future diplomacy.`,
         effects: {
           morale: 6,
           dataDisks: 16,
           xpTarget: 'both',
-          xpAmount: 12
+          xpAmount: 6
         }
       }
     ]
@@ -400,13 +400,13 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Convert Their Endgame into a Bridge Tactical Drill',
         tone: 'diplomatic',
         description: 'Let them test their flanking theory in fleet simulations.',
-        outcomeSummary: '+6 Morale · +2 Security (Both) · +20 Crew XP',
+        outcomeSummary: '+6 Morale · +2 Security (Both) · +10 Crew XP',
         resolutionText: `${first(a)} and ${first(b)}'s playful rivalry evolved into the sharpest ambush-counter playbook aboard ship.`,
         effects: {
           morale: 6,
           statBoost: { target: 'both', skill: 'security', amount: 2 },
           xpTarget: 'both',
-          xpAmount: 20
+          xpAmount: 10
         }
       },
       {
@@ -470,14 +470,14 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Have Them Log New Horizon Sightlines for the Codex',
         tone: 'diplomatic',
         description: 'Pair scenic quietude with gentle astrometric horizon checks.',
-        outcomeSummary: '+6 Morale · -4 Stress · +14 Data Disks · +14 XP',
+        outcomeSummary: '+6 Morale · -4 Stress · +14 Data Disks · +7 XP',
         resolutionText: `Their hand-annotated sightlines enriched the ship's deep-space almanac without breaking the spell.`,
         effects: {
           morale: 6,
           stress: -4,
           dataDisks: 14,
           xpTarget: 'both',
-          xpAmount: 14
+          xpAmount: 7
         }
       },
       {
@@ -512,14 +512,14 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Dedicate a Plaque in the Mess Hall & Share a Toast',
         tone: 'empathetic',
         description: 'Honor the shared yard history in front of the entire ship complement.',
-        outcomeSummary: '+11 Morale · -8 Stress · +3 Paragon · +12 XP',
+        outcomeSummary: '+11 Morale · -8 Stress · +3 Paragon · +6 XP',
         resolutionText: `Officers clinked tin cups across the mess as ${first(a)} and ${first(b)} pinned both yard patches side by side.`,
         effects: {
           morale: 11,
           stress: -8,
           paragon: 3,
           xpTarget: 'both',
-          xpAmount: 12
+          xpAmount: 6
         }
       },
       {
@@ -567,14 +567,14 @@ const SHIPBOARD_CREW_EVENT_TEMPLATES: ShipboardCrewEventTemplate[] = [
         label: 'Greenlight Spare Credits to Finish the Prototype',
         tone: 'diplomatic',
         description: 'Sponsor their cross-department invention for away-team deployment.',
-        outcomeSummary: '-10 Credits · +7 Morale · +2 Science (Crew A) · +20 XP',
+        outcomeSummary: '-10 Credits · +7 Morale · +2 Science (Crew A) · +10 XP',
         resolutionText: `${first(a)} and ${first(b)} high-fived over soldering fumes as the sleek pocket rig locked onto micro-traces instantly.`,
         effects: {
           credits: -10,
           morale: 7,
           statBoost: { target: 'a', skill: 'science', amount: 2 },
           xpTarget: 'both',
-          xpAmount: 20
+          xpAmount: 10
         }
       },
       {
